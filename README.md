@@ -57,7 +57,7 @@ song.pickX(variants)
 
 ```js
 const variants = {
-  'A,A2': s("bd*4"), // both "A" and "A2" resolve to this pattern
+  'A,C': s("bd*4"), // both "A" and "C" resolve to this pattern
   B: s("bd sd"),
 }
 ```
@@ -162,7 +162,7 @@ song.pickX(variants)
 
 ```js
 const variants = {
-  'A,A2': s("bd*4"), // "A"と"A2"どちらも同じパターンになる
+  'A,C': s("bd*4"), // "A"と"C"どちらも同じパターンになる
   B: s("bd sd"),
 }
 ```
