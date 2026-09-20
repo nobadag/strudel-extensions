@@ -14,6 +14,7 @@ Load any module directly from jsDelivr in your Strudel pattern:
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/preload.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/pickX.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/timestretch.mjs')
+await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/rev.mjs')
 ```
 
 Or paste a file's contents directly into the top of your pattern / your Strudel `prebake` settings.
@@ -89,6 +90,17 @@ See [`timestretch.examples.mjs`](./timestretch.examples.mjs) for runnable compar
 
 **How it works:** `stretch(f)` maps a factor `f` to a frequency multiplier `n`: `n = f + 1` (f ≥ 0), `n = f/4 + 1` (f ≤ 0). To cancel the pitch shift from `speed(k)`, `stretch` needs to apply a multiplier of `1/k`. Solving for `f`: `f = 1/k - 1` (k ≤ 1), `f = 4 * (1/k - 1)` (k ≥ 1). This formula is the core of all three functions.
 
+### `rev.mjs` — `.revFit()`, `.revLoopAt()`
+
+Reversed-playback versions of the built-in `fit` and `loopAt`. Strudel plays a sample backwards when `speed` is negative, so these compute the same speed as `fit` / `loopAt` and flip its sign.
+
+```js
+s("brk/2").revFit()
+s("brk").revLoopAt(2)
+```
+
+- Like `fit` / `loopAt`, pitch follows speed (it is **not** pitch-preserving — see `timestretch.mjs` for that).
+
 ---
 
 ## License
@@ -109,6 +121,7 @@ Strudelのパターン内でjsDelivr経由で直接import:
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/preload.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/pickX.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/timestretch.mjs')
+await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/rev.mjs')
 ```
 
 もしくは各ファイルの中身をパターンの先頭やStrudelの`prebake`設定に直接貼り付けても使えます。
@@ -181,6 +194,17 @@ s("brk/2").fitStretch()
 **既知の制限:** `stretch`は内部でフェーズボコーダーを使用しているため、高周波ノイズが不可避的に発生します。特にドラムブレイクのようなトランジェントが多い素材で目立ちます。`.lpf()`で高域をカットすると軽減できます。
 
 **仕組み:** `stretch(f)`はfactor `f`を周波数倍率`n`に変換します: `n = f + 1`（f ≥ 0）、`n = f/4 + 1`（f ≤ 0）。`speed(k)`によるピッチ変化を打ち消すには、`stretch`の倍率を`1/k`にする必要があり、`f`を逆算すると: `f = 1/k - 1`（k ≤ 1）、`f = 4 * (1/k - 1)`（k ≥ 1）。この式が3関数すべての核になっています。
+
+### `rev.mjs` — `.revFit()`, `.revLoopAt()`
+
+標準の`fit`と`loopAt`の逆再生版です。Strudelでは`speed`が負の値だとサンプルが逆再生されるため、`fit`/`loopAt`と同じ速度を計算して符号を反転しています。
+
+```js
+s("brk/2").revFit()
+s("brk").revLoopAt(2)
+```
+
+- `fit`/`loopAt`と同様、ピッチは速度に連動します（ピッチ維持では**ありません**。ピッチ維持は`timestretch.mjs`を参照）。
 
 ## ライセンス
 
