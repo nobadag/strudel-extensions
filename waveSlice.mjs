@@ -72,12 +72,15 @@ registerWidget('_waveSlice', (id, options, pat) => {
     if (pos >= v.end) return
     // with negative speed, superdough reverses the file first, so begin/end refer to the reversed file
     const flip = (x) => (speed < 0 ? 1 - x : x)
-    return { v, start: h.whole.begin, from: Math.min(flip(v.begin), flip(v.end)), head: flip(pos) }
+    const [from, to] = [flip(v.begin), flip(v.end)].sort((a, b) => a - b)
+    return { v, start: h.whole.begin, from, to, head: flip(pos) }
   }
   let last = pat.queryArc(0, 1).find((h) => h.value?._slices)?.value
-  return pat.tag(id).draw((haps, time) => {
+  return pat.tag(id).draw((_, time) => {
     let now
-    for (const h of haps) {
+    // query with the real tempo: fit / splice / loopAt compute speed from _cps,
+    // and the haps handed to draw() are queried without it
+    for (const h of pat.tag(id).queryArc(time - 4, time + 0.01, { _cps: getCps() })) {
       const r = locate(h, time)
       if (r && (!now || r.start > now.start)) now = r
     }
@@ -85,30 +88,36 @@ registerWidget('_waveSlice', (id, options, pat) => {
     const W = ctx.canvas.width, H = ctx.canvas.height
     ctx.clearRect(0, 0, W, H)
     if (!last) return
-    const n = last._slices, w = W / n, peaks = getWave(last)?.peaks
-    const cur = now ? Math.round(now.from * n) : -1
-    if (cur >= 0) {
+    // _slices is a count for slice(16, ...) and a list of cut points for slice([0, .1, 1], ...)
+    const cuts = Array.isArray(last._slices)
+      ? last._slices
+      : Array.from({ length: last._slices + 1 }, (_, i) => i / last._slices)
+    const peaks = getWave(last)?.peaks
+    const lit = (x) => now && x >= now.from && x < now.to
+    if (now) {
       ctx.globalAlpha = 0.25
       ctx.fillStyle = opt.color
-      ctx.fillRect(cur * w, 0, w, H)
+      ctx.fillRect(now.from * W, 0, (now.to - now.from) * W, H)
     }
     if (peaks) for (let x = 0; x < W; x++) {
       const p = peaks[Math.floor(x * peaks.length / W)] * H * 0.38
-      const on = Math.floor(x / w) === cur
+      const on = lit((x + 0.5) / W)
       ctx.globalAlpha = on ? 1 : 0.35
       ctx.fillStyle = on ? opt.color : '#ffffff'
       ctx.fillRect(x, H * 0.58 - p, 1, Math.max(1, p * 2))
     }
-    ctx.font = Math.min(H * 0.11, w * 0.5) + 'px monospace'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'top'
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < cuts.length - 1; i++) {
+      const left = cuts[i] * W, w = (cuts[i + 1] - cuts[i]) * W
+      const on = lit((cuts[i] + cuts[i + 1]) / 2)
       ctx.globalAlpha = 0.25
       ctx.fillStyle = '#ffffff'
-      ctx.fillRect(i * w, 0, 1, H)
-      ctx.globalAlpha = i === cur ? 1 : 0.6
-      ctx.fillStyle = i === cur ? opt.color : '#ffffff'
-      ctx.fillText(i, (i + 0.5) * w, H * 0.03)
+      ctx.fillRect(left, 0, 1, H)
+      ctx.globalAlpha = on ? 1 : 0.6
+      ctx.fillStyle = on ? opt.color : '#ffffff'
+      ctx.font = Math.min(H * 0.11, w * 0.5) + 'px monospace'
+      ctx.fillText(i, left + w / 2, H * 0.03)
     }
     if (now) {
       ctx.globalAlpha = 1
