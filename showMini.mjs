@@ -4,6 +4,9 @@
 // strudel.cc REPL. Click the box to copy it, e.g. to freeze a random pattern
 // and then edit it by hand.
 //
+// You give the number of cycles to show. The loop length is not detected:
+// with random functions it can't be inferred reliably from the events.
+//
 // It reads the evaluated events, not the source code. One value is shown per
 // event: options.key if given, otherwise the first of
 // slice index, note, s (with n), n, the value itself.
@@ -16,17 +19,16 @@
 /**
  * Show a pattern as copyable mini-notation below the code.
  *
+ * @param {number} cycles - number of cycles to show, starting from cycle 0
  * @param {object} [options]
  * @param {string} [options.key] - show this value of each event, e.g. 's', 'gain'
- * @param {number} [options.cycles=0] - number of cycles to show (0 = detect the loop length)
- * @param {number} [options.maxCycles=32] - longest loop to look for when detecting
  *
  * @example
- * irand(16).seg(8).ribbon(0, 4)._showMini()
+ * irand(16).seg(8)._showMini(4)
  * @example
- * note("c3 d3 e3").s("saw tri sine")._showMini({ key: 's' })
+ * note("c3 d3 e3").s("saw tri sine")._showMini(1, { key: 's' })
  */
-registerWidget('_showMini', (id, options, pat) => {
+const _showMiniWidget = (id, cycles, options, pat) => {
   // Strudel's transpiler only injects a widget id for names it already knows,
   // and it runs before this code does. Re-evaluate once so the id arrives.
   if (typeof id !== 'string') {
@@ -36,7 +38,8 @@ registerWidget('_showMini', (id, options, pat) => {
     }
     return pat
   }
-  const opt = { cycles: 0, key: null, maxCycles: 32, ...options }
+  const opt = { key: null, ...options }
+  const valid = Number.isInteger(cycles) && cycles > 0
 
   const fmt = (x) => (typeof x === 'number' ? String(+x.toFixed(3)) : String(x))
   const label = (v) => {
@@ -91,17 +94,9 @@ registerWidget('_showMini', (id, options, pat) => {
   }
 
   const build = () => {
-    let period = opt.cycles
-    if (!period) {
-      const max = opt.maxCycles
-      const sig = []
-      for (let c = 0; c < max * 2; c++)
-        sig.push(JSON.stringify(events(c, c + 1).map((ev) => [+(ev.b - c).toFixed(5), +(ev.e - c).toFixed(5), ev.t])))
-      for (let p = 1; p <= max && !period; p++)
-        if (sig.every((x, c) => c + p >= sig.length || x === sig[c + p])) period = p
-    }
-    const note = period ? period + (period > 1 ? ' cycles' : ' cycle') : 'no loop found: first 4 cycles'
-    period = period || 4
+    if (!valid) return { code: 'set the number of cycles: ._showMini(4)', note: '' }
+    const period = cycles
+    const note = period + (period > 1 ? ' cycles' : ' cycle')
     const all = events(0, period)
     const crosses = all.some((ev) => Math.floor(ev.b + 1e-6) !== Math.ceil(ev.e - 1e-6) - 1)
     let body
@@ -127,7 +122,7 @@ registerWidget('_showMini', (id, options, pat) => {
   let code = '', note = '', copiedUntil = 0
   const render = () => {
     const lines = code.split('\n'), lh = 19, pad = 10, font = '13px monospace'
-    const status = Date.now() < copiedUntil ? 'copied!' : note + '  -  click to copy'
+    const status = !valid ? '' : Date.now() < copiedUntil ? 'copied!' : note + '  -  click to copy'
     ctx.font = font
     const w = Math.ceil(Math.max(...lines.concat(status).map((l) => ctx.measureText(l).width))) + pad * 2
     const h = (lines.length + 1) * lh + pad * 2 + 4
@@ -136,7 +131,7 @@ registerWidget('_showMini', (id, options, pat) => {
     canvas.height = h * r
     canvas.style.width = w + 'px'
     canvas.style.height = h + 'px'
-    canvas.style.cursor = 'copy'
+    canvas.style.cursor = valid ? 'copy' : 'default'
     ctx.setTransform(r, 0, 0, r, 0, 0)
     ctx.clearRect(0, 0, w, h)
     ctx.strokeStyle = '#ffffff30'
@@ -153,6 +148,7 @@ registerWidget('_showMini', (id, options, pat) => {
     render()
   }
   canvas.onclick = () => {
+    if (!valid) return
     update()
     navigator.clipboard.writeText(code).then(() => {
       copiedUntil = Date.now() + 1200
@@ -170,4 +166,10 @@ registerWidget('_showMini', (id, options, pat) => {
     if (canvas.isConnected) update()
   }, 1000)
   return pat
-})
+}
+
+registerWidget('_showMini', () => {})
+// registerWidget forwards only one argument after the id, so define the method here
+Pattern.prototype._showMini = function (id, cycles, options) {
+  return _showMiniWidget(id, cycles, options, this)
+}

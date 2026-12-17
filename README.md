@@ -126,21 +126,20 @@ s("brk/2").fit().slice([0, .125, .5, 1], "0 1 2")._waveSlice()
 - [strudel.cc](https://strudel.cc) only: it relies on REPL internals (`_pianoroll`'s canvas and `strudelMirror`), so a Strudel update may break it.
 - **Known limitations:** pitch changes via `note`, `loop`, and `release` are not accounted for.
 
-### `showMini.mjs` — `._showMini(options)`
+### `showMini.mjs` — `._showMini(cycles, options)`
 
 Shows the events of a pattern as mini-notation below the code. Click it to copy — handy for freezing a random pattern and then editing it by hand. Does not require `slice` or any other function.
 
 ```js
-irand(16).seg(8).ribbon(0, 4)._showMini()
-note("c3 d3 e3").s("saw tri sine")._showMini()               // "c3 d3 e3"
-note("c3 d3 e3").s("saw tri sine")._showMini({ key: 's' })   // "saw tri sine"
+irand(16).seg(8)._showMini(4)
+note("c3 d3 e3").s("saw tri sine")._showMini(1)               // "c3 d3 e3"
+note("c3 d3 e3").s("saw tri sine")._showMini(1, { key: 's' })   // "saw tri sine"
 ```
 
-| Option | Type | Default | Description |
+| Argument | Type | Default | Description |
 | --- | --- | --- | --- |
-| `key` | string | — | Which value of each event to show, e.g. `'s'`, `'n'`, `'gain'` |
-| `cycles` | number | `0` | Number of cycles to show. `0` detects the loop length automatically (the first 4 cycles if no loop is found) |
-| `maxCycles` | number | `32` | Longest loop to look for when detecting |
+| `cycles` | number | required | Number of cycles to show, starting from cycle 0. The loop length is not detected automatically |
+| `options.key` | string | — | Which value of each event to show, e.g. `'s'`, `'n'`, `'gain'` |
 
 - Without `key`, one value is shown per event, the first of: slice index, `note`, `s` (with `n`, as `bd:2`), `n`, the value itself.
 - It reads the evaluated events, not the source code, so the output is the pattern after everything has been combined.
@@ -277,21 +276,20 @@ s("brk/2").fit().slice([0, .125, .5, 1], "0 1 2")._waveSlice()
 - [strudel.cc](https://strudel.cc)専用です。REPLの内部実装（`_pianoroll`のキャンバスと`strudelMirror`）に依存しているため、Strudelのアップデートで動かなくなる可能性があります。
 - **既知の制限:** `note`によるピッチ変化、`loop`、`release`には対応していません。
 
-### `showMini.mjs` — `._showMini(options)`
+### `showMini.mjs` — `._showMini(cycles, options)`
 
 パターンのイベントを、ミニノーテーションとしてコードの下に表示します。クリックするとコピーできます。ランダムなパターンを固定して、手で編集したいときなどに便利です。`slice`など他の関数は必要ありません。
 
 ```js
-irand(16).seg(8).ribbon(0, 4)._showMini()
-note("c3 d3 e3").s("saw tri sine")._showMini()               // "c3 d3 e3"
-note("c3 d3 e3").s("saw tri sine")._showMini({ key: 's' })   // "saw tri sine"
+irand(16).seg(8)._showMini(4)
+note("c3 d3 e3").s("saw tri sine")._showMini(1)               // "c3 d3 e3"
+note("c3 d3 e3").s("saw tri sine")._showMini(1, { key: 's' })   // "saw tri sine"
 ```
 
 | 引数 | 型 | デフォルト | 説明 |
 | --- | --- | --- | --- |
-| `key` | string | — | 各イベントのどの値を表示するか。例: `'s'`、`'n'`、`'gain'` |
-| `cycles` | number | `0` | 表示するサイクル数。`0`ならループの長さを自動判定（ループが見つからなければ最初の4サイクル） |
-| `maxCycles` | number | `32` | 自動判定で探すループの最大の長さ |
+| `cycles` | number | 必須 | 表示するサイクル数（サイクル0から）。ループの長さの自動判定はしません |
+| `options.key` | string | — | 各イベントのどの値を表示するか。例: `'s'`、`'n'`、`'gain'` |
 
 - `key`を指定しない場合は、1イベントにつき値を1つ、次の優先順で表示します: sliceの番号、`note`、`s`（`n`があれば`bd:2`の形）、`n`、値そのもの
 - ソースコードではなく評価後のイベントを読むので、出力は全部合成した後のパターンになります。
