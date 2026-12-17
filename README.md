@@ -16,6 +16,7 @@ await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/pickX.
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/timestretch.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/rev.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/waveSlice.mjs')
+await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/showMini.mjs')
 ```
 
 Or paste a file's contents directly into the top of your pattern / your Strudel `prebake` settings.
@@ -106,16 +107,45 @@ s("brk").revLoopAt(2)
 
 Draws the waveform of a sliced sample below the code, divided into numbered slices. The slice that is currently playing lights up, with a playhead running through it.
 
+**Requires a sample cut with `slice` or `splice`**, with `._waveSlice()` placed after it. Nothing is drawn for unsliced samples, `chop`, or `striate`.
+
 ```js
 s("brk/2").fit().slice(16, irand(16).seg(8))._waveSlice()
-s("brk/2").fit().slice(8, "0 3 2 5")._waveSlice({ height: 240, color: '#ff6b9d' })
+s("brk").splice(8, "0 3 2 5")._waveSlice({ height: 240, color: '#ff6b9d' })
+s("brk/2").fit().slice([0, .125, .5, 1], "0 1 2")._waveSlice()
 ```
 
-- Options: `width` (default `800`), `height` (default `160`), `color` (default `'#75baff'`).
-- The number of slices is taken from `slice` automatically.
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `width` | number | `800` | Width of the view in px |
+| `height` | number | `160` | Height of the view in px |
+| `color` | string | `'#75baff'` | Color of the slice that is playing |
+
+- The slices are taken from `slice` / `splice` automatically, both a count (`slice(16, ...)`) and a list of cut points (`slice([0, .125, .5, 1], ...)`).
 - The playhead follows `speed`, including negative speed (reverse playback).
 - [strudel.cc](https://strudel.cc) only: it relies on REPL internals (`_pianoroll`'s canvas and `strudelMirror`), so a Strudel update may break it.
 - **Known limitations:** pitch changes via `note`, `loop`, and `release` are not accounted for.
+
+### `showMini.mjs` — `._showMini(options)`
+
+Shows the events of a pattern as mini-notation below the code. Click it to copy — handy for freezing a random pattern and then editing it by hand. Does not require `slice` or any other function.
+
+```js
+irand(16).seg(8).ribbon(0, 4)._showMini()
+note("c3 d3 e3").s("saw tri sine")._showMini()               // "c3 d3 e3"
+note("c3 d3 e3").s("saw tri sine")._showMini({ key: 's' })   // "saw tri sine"
+```
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `key` | string | — | Which value of each event to show, e.g. `'s'`, `'n'`, `'gain'` |
+| `cycles` | number | `0` | Number of cycles to show. `0` detects the loop length automatically (the first 4 cycles if no loop is found) |
+| `maxCycles` | number | `32` | Longest loop to look for when detecting |
+
+- Without `key`, one value is shown per event, the first of: slice index, `note`, `s` (with `n`, as `bd:2`), `n`, the value itself.
+- It reads the evaluated events, not the source code, so the output is the pattern after everything has been combined.
+- The pattern needs discrete events. A continuous signal such as `irand(16)` shows `~`; split it first, e.g. `irand(16).seg(8)`.
+- [strudel.cc](https://strudel.cc) only, for the same reason as `waveSlice`.
 
 ---
 
@@ -139,6 +169,7 @@ await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/pickX.
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/timestretch.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/rev.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/waveSlice.mjs')
+await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/showMini.mjs')
 ```
 
 もしくは各ファイルの中身をパターンの先頭やStrudelの`prebake`設定に直接貼り付けても使えます。
@@ -227,16 +258,45 @@ s("brk").revLoopAt(2)
 
 スライスしたサンプルの波形を、番号付きのブロックに分割してコードの下に表示します。今鳴っているスライスが光り、再生ヘッドが走ります。
 
+**`slice` または `splice` したサンプルが前提です。** `._waveSlice()` はその後ろに付けてください。スライスしていないサンプルや、`chop`、`striate` では何も描かれません。
+
 ```js
 s("brk/2").fit().slice(16, irand(16).seg(8))._waveSlice()
-s("brk/2").fit().slice(8, "0 3 2 5")._waveSlice({ height: 240, color: '#ff6b9d' })
+s("brk").splice(8, "0 3 2 5")._waveSlice({ height: 240, color: '#ff6b9d' })
+s("brk/2").fit().slice([0, .125, .5, 1], "0 1 2")._waveSlice()
 ```
 
-- オプション: `width`（デフォルト`800`）、`height`（デフォルト`160`）、`color`（デフォルト`'#75baff'`）
-- 分割数は`slice`から自動で取得します。
+| 引数 | 型 | デフォルト | 説明 |
+| --- | --- | --- | --- |
+| `width` | number | `800` | 表示の幅（px） |
+| `height` | number | `160` | 表示の高さ（px） |
+| `color` | string | `'#75baff'` | 鳴っているスライスの色 |
+
+- 分割位置は`slice` / `splice`から自動で取得します。分割数（`slice(16, ...)`）でも、分割位置の配列（`slice([0, .125, .5, 1], ...)`）でも使えます。
 - 再生ヘッドは`speed`に追従します（負の値での逆再生を含む）。
 - [strudel.cc](https://strudel.cc)専用です。REPLの内部実装（`_pianoroll`のキャンバスと`strudelMirror`）に依存しているため、Strudelのアップデートで動かなくなる可能性があります。
 - **既知の制限:** `note`によるピッチ変化、`loop`、`release`には対応していません。
+
+### `showMini.mjs` — `._showMini(options)`
+
+パターンのイベントを、ミニノーテーションとしてコードの下に表示します。クリックするとコピーできます。ランダムなパターンを固定して、手で編集したいときなどに便利です。`slice`など他の関数は必要ありません。
+
+```js
+irand(16).seg(8).ribbon(0, 4)._showMini()
+note("c3 d3 e3").s("saw tri sine")._showMini()               // "c3 d3 e3"
+note("c3 d3 e3").s("saw tri sine")._showMini({ key: 's' })   // "saw tri sine"
+```
+
+| 引数 | 型 | デフォルト | 説明 |
+| --- | --- | --- | --- |
+| `key` | string | — | 各イベントのどの値を表示するか。例: `'s'`、`'n'`、`'gain'` |
+| `cycles` | number | `0` | 表示するサイクル数。`0`ならループの長さを自動判定（ループが見つからなければ最初の4サイクル） |
+| `maxCycles` | number | `32` | 自動判定で探すループの最大の長さ |
+
+- `key`を指定しない場合は、1イベントにつき値を1つ、次の優先順で表示します: sliceの番号、`note`、`s`（`n`があれば`bd:2`の形）、`n`、値そのもの
+- ソースコードではなく評価後のイベントを読むので、出力は全部合成した後のパターンになります。
+- イベントに区切られたパターンが必要です。`irand(16)`のような連続値は`~`になるので、`irand(16).seg(8)`のように区切ってください。
+- [strudel.cc](https://strudel.cc)専用です（理由は`waveSlice`と同じ）。
 
 ## ライセンス
 
