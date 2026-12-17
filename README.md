@@ -123,6 +123,7 @@ s("brk/2").fit().slice([0, .125, .5, 1], "0 1 2")._waveSlice()
 
 - The slices are taken from `slice` / `splice` automatically, both a count (`slice(16, ...)`) and a list of cut points (`slice([0, .125, .5, 1], ...)`).
 - The playhead follows `speed`, including negative speed (reverse playback).
+- **Click a slice to play it**, whether the pattern is running or stopped. It plays with the pattern's sound and effects, and a new click cuts off the previous one.
 - [strudel.cc](https://strudel.cc) only: it relies on REPL internals (`_pianoroll`'s canvas and `strudelMirror`), so a Strudel update may break it.
 - **Known limitations:** pitch changes via `note`, `loop`, and `release` are not accounted for.
 
@@ -273,6 +274,7 @@ s("brk/2").fit().slice([0, .125, .5, 1], "0 1 2")._waveSlice()
 
 - 分割位置は`slice` / `splice`から自動で取得します。分割数（`slice(16, ...)`）でも、分割位置の配列（`slice([0, .125, .5, 1], ...)`）でも使えます。
 - 再生ヘッドは`speed`に追従します（負の値での逆再生を含む）。
+- **スライスをクリックすると、その部分が鳴ります。** 再生中でも停止中でも使えます。音やエフェクトはパターンと同じで、続けてクリックすると前の音は切れます。
 - [strudel.cc](https://strudel.cc)専用です。REPLの内部実装（`_pianoroll`のキャンバスと`strudelMirror`）に依存しているため、Strudelのアップデートで動かなくなる可能性があります。
 - **既知の制限:** `note`によるピッチ変化、`loop`、`release`には対応していません。
 

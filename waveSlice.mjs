@@ -3,7 +3,7 @@
 // Inline waveform view for sliced samples in the strudel.cc REPL.
 // Draws the sample's waveform divided into numbered slices, highlights the
 // slice that is currently playing and shows a playhead (follows `speed`,
-// including negative speed).
+// including negative speed). Click a slice to play it.
 //
 // Notes:
 //   - strudel.cc only: it borrows the canvas of the built-in `_pianoroll`
@@ -59,39 +59,73 @@ registerWidget('_waveSlice', (id, options, pat) => {
     }
     return cache[url]
   }
-  // Where in the original file this event is reading right now (undefined if silent).
-  const locate = (h, time) => {
-    const v = h.value
-    if (!v?._slices || !h.hasTag(id) || h.whole.begin > time) return
-    if (v.clip != null && h.endClipped <= time) return
+  // with negative speed, superdough reverses the file first, so begin/end refer to the reversed file
+  const flipper = (v) => (x) => ((v.speed ?? 1) < 0 ? 1 - x : x)
+  // Where in the original file a sound is reading, `seconds` after it started (undefined if silent).
+  const position = (v, seconds) => {
     const wave = getWave(v), speed = v.speed ?? 1
     if (!wave || !speed) return
     // fraction of the file read per second (with unit 'c', speed is already in this unit)
     const rate = Math.abs(speed) / (v.unit === 'c' ? 1 : wave.dur)
-    const pos = v.begin + (time - h.whole.begin) / getCps() * rate
+    const pos = v.begin + Math.max(0, seconds) * rate
     if (pos >= v.end) return
-    // with negative speed, superdough reverses the file first, so begin/end refer to the reversed file
-    const flip = (x) => (speed < 0 ? 1 - x : x)
+    const flip = flipper(v)
     const [from, to] = [flip(v.begin), flip(v.end)].sort((a, b) => a - b)
-    return { v, start: h.whole.begin, from, to, head: flip(pos) }
+    return { v, from, to, head: flip(pos) }
   }
+  const locate = (h, time) => {
+    const v = h.value
+    if (!v?._slices || !h.hasTag(id) || h.whole.begin > time) return
+    if (v.clip != null && h.endClipped <= time) return
+    const r = position(v, (time - h.whole.begin) / getCps())
+    return r && { ...r, start: h.whole.begin }
+  }
+  // _slices is a count for slice(16, ...) and a list of cut points for slice([0, .1, 1], ...)
+  const cutsOf = (v) =>
+    Array.isArray(v._slices) ? v._slices : Array.from({ length: v._slices + 1 }, (_, i) => i / v._slices)
+
+  // a slice triggered by clicking on it
+  let hit, played
+  const hitNow = () => {
+    if (!hit) return
+    const r = position(hit.v, getAudioContext().currentTime - hit.t0)
+    if (!r) hit = undefined
+    return r
+  }
+  const animateHit = () => {
+    render(hitNow())
+    if (hit) requestAnimationFrame(animateHit)
+  }
+  ctx.canvas.style.cursor = 'pointer'
+  ctx.canvas.onpointerdown = async (e) => {
+    e.preventDefault()
+    const base = played ?? pat.queryArc(0, 4, { _cps: getCps() }).find((h) => h.value?._slices)?.value
+    if (!base) return
+    const x = e.offsetX / ctx.canvas.clientWidth
+    const cuts = cutsOf(base)
+    const i = cuts.findIndex((c, k) => k < cuts.length - 1 && x >= c && x < cuts[k + 1])
+    if (i < 0) return
+    const flip = flipper(base)
+    const [begin, end] = [flip(cuts[i]), flip(cuts[i + 1])].sort((a, b) => a - b)
+    // same sound and effects as the pattern, different slice; clicks choke each other
+    const v = { ...base, begin, end, cut: id }
+    delete v.clip
+    const ac = getAudioContext()
+    await ac.resume()
+    // a little ahead: superdough starts sounds with `stretch` earlier to make up for its latency
+    const t0 = ac.currentTime + 0.1
+    superdough(v, t0, 1, getCps())
+    hit = { v, t0 }
+    animateHit()
+  }
+
   let last = pat.queryArc(0, 1).find((h) => h.value?._slices)?.value
-  return pat.tag(id).draw((_, time) => {
-    let now
-    // query with the real tempo: fit / splice / loopAt compute speed from _cps,
-    // and the haps handed to draw() are queried without it
-    for (const h of pat.tag(id).queryArc(time - 4, time + 0.01, { _cps: getCps() })) {
-      const r = locate(h, time)
-      if (r && (!now || r.start > now.start)) now = r
-    }
+  const render = (now) => {
     if (now) last = now.v
     const W = ctx.canvas.width, H = ctx.canvas.height
     ctx.clearRect(0, 0, W, H)
     if (!last) return
-    // _slices is a count for slice(16, ...) and a list of cut points for slice([0, .1, 1], ...)
-    const cuts = Array.isArray(last._slices)
-      ? last._slices
-      : Array.from({ length: last._slices + 1 }, (_, i) => i / last._slices)
+    const cuts = cutsOf(last)
     const peaks = getWave(last)?.peaks
     const lit = (x) => now && x >= now.from && x < now.to
     if (now) {
@@ -125,5 +159,16 @@ registerWidget('_waveSlice', (id, options, pat) => {
       ctx.fillRect(now.head * W, 0, 2, H)
     }
     ctx.globalAlpha = 1
+  }
+  return pat.tag(id).draw((_, time) => {
+    let now
+    // query with the real tempo: fit / splice / loopAt compute speed from _cps,
+    // and the haps handed to draw() are queried without it
+    for (const h of pat.tag(id).queryArc(time - 4, time + 0.01, { _cps: getCps() })) {
+      const r = locate(h, time)
+      if (r && (!now || r.start > now.start)) now = r
+    }
+    if (now) played = now.v
+    render(hitNow() ?? now)
   }, { id, lookbehind: -4, lookahead: 1 })
 })
