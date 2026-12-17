@@ -15,6 +15,7 @@ await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/preloa
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/pickX.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/timestretch.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/rev.mjs')
+await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/waveSlice.mjs')
 ```
 
 Or paste a file's contents directly into the top of your pattern / your Strudel `prebake` settings.
@@ -101,6 +102,21 @@ s("brk").revLoopAt(2)
 
 - Like `fit` / `loopAt`, pitch follows speed (it is **not** pitch-preserving — see `timestretch.mjs` for that).
 
+### `waveSlice.mjs` — `._waveSlice(options)`
+
+Draws the waveform of a sliced sample below the code, divided into numbered slices. The slice that is currently playing lights up, with a playhead running through it.
+
+```js
+s("brk/2").fit().slice(16, irand(16).seg(8))._waveSlice()
+s("brk/2").fit().slice(8, "0 3 2 5")._waveSlice({ height: 240, color: '#ff6b9d' })
+```
+
+- Options: `width` (default `800`), `height` (default `160`), `color` (default `'#75baff'`).
+- The number of slices is taken from `slice` automatically.
+- The playhead follows `speed`, including negative speed (reverse playback).
+- [strudel.cc](https://strudel.cc) only: it relies on REPL internals (`_pianoroll`'s canvas and `strudelMirror`), so a Strudel update may break it.
+- **Known limitations:** pitch changes via `note`, `loop`, and `release` are not accounted for.
+
 ---
 
 ## License
@@ -122,6 +138,7 @@ await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/preloa
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/pickX.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/timestretch.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/rev.mjs')
+await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/waveSlice.mjs')
 ```
 
 もしくは各ファイルの中身をパターンの先頭やStrudelの`prebake`設定に直接貼り付けても使えます。
@@ -205,6 +222,21 @@ s("brk").revLoopAt(2)
 ```
 
 - `fit`/`loopAt`と同様、ピッチは速度に連動します（ピッチ維持では**ありません**。ピッチ維持は`timestretch.mjs`を参照）。
+
+### `waveSlice.mjs` — `._waveSlice(options)`
+
+スライスしたサンプルの波形を、番号付きのブロックに分割してコードの下に表示します。今鳴っているスライスが光り、再生ヘッドが走ります。
+
+```js
+s("brk/2").fit().slice(16, irand(16).seg(8))._waveSlice()
+s("brk/2").fit().slice(8, "0 3 2 5")._waveSlice({ height: 240, color: '#ff6b9d' })
+```
+
+- オプション: `width`（デフォルト`800`）、`height`（デフォルト`160`）、`color`（デフォルト`'#75baff'`）
+- 分割数は`slice`から自動で取得します。
+- 再生ヘッドは`speed`に追従します（負の値での逆再生を含む）。
+- [strudel.cc](https://strudel.cc)専用です。REPLの内部実装（`_pianoroll`のキャンバスと`strudelMirror`）に依存しているため、Strudelのアップデートで動かなくなる可能性があります。
+- **既知の制限:** `note`によるピッチ変化、`loop`、`release`には対応していません。
 
 ## ライセンス
 
