@@ -17,6 +17,7 @@ await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/timest
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/rev.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/waveSlice.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/showMini.mjs')
+await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/studioMixer.mjs')
 ```
 
 Or paste a file's contents directly into the top of your pattern / your Strudel `prebake` settings.
@@ -148,6 +149,45 @@ note("c3 d3 e3").s("saw tri sine")._showMini(1, { key: 's' })   // "saw tri sine
 - The pattern needs discrete events. A continuous signal such as `irand(16)` shows `~`; split it first, e.g. `irand(16).seg(8)`.
 - [strudel.cc](https://strudel.cc) only, for the same reason as `waveSlice`.
 
+### `studioMixer.mjs` — `mixer()`
+
+A mixer for the whole piece: an 8-band EQ, volume and balance for every orbit, and volume and EQ on the whole output.
+
+```js
+await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/studioMixer.mjs')
+
+mixer({
+  1: { vol: -3, pan: 0.2, eq: {
+    1: { type: 'cut24', f: 30 },
+    4: { f: 500, g: -4, q: 2 },
+  } },
+  2: { eq: { 2: { g: -6, dyn: { thr: -30, sc: 1 } } } },
+  master: { vol: -2, eq: { 7: { g: 2 } } },
+})
+
+$: s("bd*4")
+$: note("c2*8").s("sawtooth").orbit(2)
+```
+
+- Keys are orbit numbers (`1` is the default orbit) and `master`.
+- `vol` is in dB (-36 to 12), `pan` -1 (left) to 1 (right). `pan` is a balance: it only turns the far side down.
+- `eq` has bands `1`–`8`. Each takes `type`, `f` (Hz), `g` (dB), `q`; what you leave out keeps the band's default.
+
+| Band | Default type | Default frequency | Types |
+| --- | --- | --- | --- |
+| 1 | `cut12` (low cut) | 30 | `cut6` `cut12` `cut24` `cut48` `cut96` `lowshelf` `peak` `highshelf` `notch` |
+| 2 | `lowshelf` | 100 | `lowshelf` `peak` `highshelf` `notch` |
+| 3–6 | `peak` | 250, 600, 1500, 3500 | `lowshelf` `peak` `highshelf` `notch` |
+| 7 | `highshelf` | 8000 | `lowshelf` `peak` `highshelf` `notch` |
+| 8 | `cut12` (high cut) | 16000 | as band 1 |
+
+- `ch: 'lr'` or `ch: 'ms'` splits a band into two channels; the second one is set in `r` or `s`.
+- `lin: true` makes the band linear phase. Everything is then late by about 93 ms (at 44.1 kHz).
+- `dyn: { thr, start, ratio, att, rel, sc }` makes the gain follow the level. `sc` is the orbit whose level is used (side-chain).
+- Write type names in single quotes: double quotes are mini notation.
+- Removing the `mixer()` call and evaluating again resets everything.
+- It works by replacing parts of superdough's output routing, so a Strudel update can break it.
+
 ---
 
 ## License
@@ -171,6 +211,7 @@ await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/timest
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/rev.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/waveSlice.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/showMini.mjs')
+await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/studioMixer.mjs')
 ```
 
 もしくは各ファイルの中身をパターンの先頭やStrudelの`prebake`設定に直接貼り付けても使えます。
@@ -299,6 +340,47 @@ note("c3 d3 e3").s("saw tri sine")._showMini(1, { key: 's' })   // "saw tri sine
 - ソースコードではなく評価後のイベントを読むので、出力は全部合成した後のパターンになります。
 - イベントに区切られたパターンが必要です。`irand(16)`のような連続値は`~`になるので、`irand(16).seg(8)`のように区切ってください。
 - [strudel.cc](https://strudel.cc)専用です（理由は`waveSlice`と同じ）。
+
+### `studioMixer.mjs` — `mixer()`
+
+曲全体のミキサーです。orbit ごとの 8 バンド EQ、音量、左右と、全体(マスター)の音量と EQ をかけます。
+
+```js
+await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/studioMixer.mjs')
+
+mixer({
+  1: { vol: -3, pan: 0.2, eq: {
+    1: { type: 'cut24', f: 30 },
+    4: { f: 500, g: -4, q: 2 },
+  } },
+  2: { eq: { 2: { g: -6, dyn: { thr: -30, sc: 1 } } } },
+  master: { vol: -2, eq: { 7: { g: 2 } } },
+})
+
+$: s("bd*4")
+$: note("c2*8").s("sawtooth").orbit(2)
+```
+
+- キーは orbit の番号(指定しない音は `1`)と `master` です。
+- `vol` は dB(-36〜12)、`pan` は -1(左)〜1(右)。`pan` はバランスで、反対側を下げるだけです。
+- `eq` はバンド `1`〜`8`。`type`、`f`(Hz)、`g`(dB)、`q` を指定します。省いたものはそのバンドの既定値になります。
+
+| バンド | 既定の種類 | 既定の周波数 | 指定できる種類 |
+| --- | --- | --- | --- |
+| 1 | `cut12`(ローカット) | 30 | `cut6` `cut12` `cut24` `cut48` `cut96` `lowshelf` `peak` `highshelf` `notch` |
+| 2 | `lowshelf` | 100 | `lowshelf` `peak` `highshelf` `notch` |
+| 3〜6 | `peak` | 250、600、1500、3500 | `lowshelf` `peak` `highshelf` `notch` |
+| 7 | `highshelf` | 8000 | `lowshelf` `peak` `highshelf` `notch` |
+| 8 | `cut12`(ハイカット) | 16000 | バンド1と同じ |
+
+- `ch: 'lr'` か `ch: 'ms'` でバンドを2系統に分けます。2つ目は `r` か `s` に書きます。
+- `lin: true` でそのバンドが直線位相になります。全体が約93ms(44.1kHz時)遅れます。
+- `dyn: { thr, start, ratio, att, rel, sc }` で、音量に合わせてゲインが動きます。`sc` は音量を見る orbit です(サイドチェイン)。
+- 種類の名前はシングルクォートで書きます(ダブルクォートはミニ記法になります)。
+- `mixer()` の行を消して評価し直すと元に戻ります。
+- superdough の出力のつなぎ方を差し替えて動くので、Strudel の更新で動かなくなる可能性があります。
+
+---
 
 ## ライセンス
 
