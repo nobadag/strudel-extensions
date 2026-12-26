@@ -17,23 +17,6 @@
 //
 // This is why the helper below branches on `speed <= 1`.
 
-/**
- * Change playback speed without changing pitch.
- * Drop-in pitch-preserving alternative to `.speed()`.
- *
- * @param {number} speed - playback speed multiplier (1 = normal, 2 = double speed, 0.5 = half speed)
- *
- * @example
- * s("hello_how_are_you").timeStretch("<.5 1 2>").lpf(4000)
- */
-const timeStretch = register('timeStretch', (speed, pat) => {
-  return pat.withValue((v) => {
-    v.speed = speed
-    v.stretch = (1 / speed - 1) * (speed <= 1 ? 1 : 4)
-    return v
-  })
-})
-
 // The pitch shifter behind `stretch` clears what it still holds as soon as the
 // number of input channels changes, which happens when the sample source stops.
 // The end of each sound is then lost with a click. Keep the input's channel
@@ -74,6 +57,34 @@ function keepTail(onTrigger) {
   return wrapped
 }
 
+// Wraps a sample's trigger, once, so that its stretched voices keep their tail.
+// Synths and soundfonts release their nodes differently and are left alone.
+function keepTailOf({ s, bank }) {
+  if (typeof s !== 'string') return
+  const name = (bank ? `${bank}_${s}` : s).toLowerCase()
+  const entry = soundMap.value?.[name]
+  if (entry?.data?.type !== 'sample' || keepsTail.has(entry.onTrigger)) return
+  soundMap.setKey(name, { ...entry, onTrigger: keepTail(entry.onTrigger) })
+}
+
+/**
+ * Change playback speed without changing pitch.
+ * Drop-in pitch-preserving alternative to `.speed()`.
+ *
+ * @param {number} speed - playback speed multiplier (1 = normal, 2 = double speed, 0.5 = half speed)
+ *
+ * @example
+ * s("hello_how_are_you").timeStretch("<.5 1 2>").lpf(4000)
+ */
+const timeStretch = register('timeStretch', (speed, pat) => {
+  return pat.withValue((v) => {
+    keepTailOf(v)
+    v.speed = speed
+    v.stretch = (1 / speed - 1) * (speed <= 1 ? 1 : 4)
+    return v
+  })
+})
+
 /**
  * Pitch-preserving version of `.loopAt()`.
  * Fits the sample to the given number of cycles by changing speed,
@@ -90,6 +101,7 @@ const loopAtStretch = register('loopAtStretch', (cycles, pat) => {
     const url = entry?.data?.samples?.[v.n ?? 0]
     const buf = getLoadedBuffer(url)
     if (!buf) return v
+    keepTailOf(v)
 
     const speed = (buf.duration * getCps()) / cycles
     v.speed = speed
@@ -114,9 +126,7 @@ const fitStretch = register('fitStretch', (pat) => {
     const url = entry?.data?.samples?.[v.n ?? 0]
     const buf = getLoadedBuffer(url)
     if (!buf) return h
-    if (!keepsTail.has(entry.onTrigger)) {
-      soundMap.setKey(v.s, { ...entry, onTrigger: keepTail(entry.onTrigger) })
-    }
+    keepTailOf(v)
 
     const cycles =
       Number(h.whole.end.n) / Number(h.whole.end.d) -
