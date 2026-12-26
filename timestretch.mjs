@@ -34,6 +34,46 @@ const timeStretch = register('timeStretch', (speed, pat) => {
   })
 })
 
+// The pitch shifter behind `stretch` clears what it still holds as soon as the
+// number of input channels changes, which happens when the sample source stops.
+// The end of each sound is then lost with a click. Keep the input's channel
+// count, and keep feeding it silence until the tail has come out.
+const TAIL = 0.1
+const keepsTail = new WeakSet()
+
+function keepTail(onTrigger) {
+  const wrapped = async (t, value, onended, ...rest) => {
+    if (value.stretch == null) return onTrigger(t, value, onended, ...rest)
+    let flushed
+    const done = new Promise((resolve) => (flushed = resolve))
+    const handle = await onTrigger(t, value, () => done.then(onended), ...rest)
+    const source = handle?.nodes?.source?.[0]
+    if (!source?.buffer) {
+      flushed()
+      return handle
+    }
+    const slice = ((value.end ?? 1) - (value.begin ?? 0)) * source.buffer.duration
+    const length = Math.max(value.duration, slice / Math.abs(source.playbackRate.value || 1))
+    const out = handle.node
+    const disconnect = out.disconnect.bind(out)
+    out.disconnect = () => {} // until the tail has come out
+    out.channelCount = source.buffer.numberOfChannels
+    out.channelCountMode = 'explicit'
+    const silence = new ConstantSourceNode(source.context, { offset: 0 })
+    silence.connect(out)
+    silence.onended = () => {
+      silence.disconnect()
+      disconnect()
+      flushed()
+    }
+    silence.start(t)
+    silence.stop(t + length + (value.release ?? 0.01) + TAIL)
+    return handle
+  }
+  keepsTail.add(wrapped)
+  return wrapped
+}
+
 /**
  * Pitch-preserving version of `.loopAt()`.
  * Fits the sample to the given number of cycles by changing speed,
@@ -74,6 +114,9 @@ const fitStretch = register('fitStretch', (pat) => {
     const url = entry?.data?.samples?.[v.n ?? 0]
     const buf = getLoadedBuffer(url)
     if (!buf) return h
+    if (!keepsTail.has(entry.onTrigger)) {
+      soundMap.setKey(v.s, { ...entry, onTrigger: keepTail(entry.onTrigger) })
+    }
 
     const cycles =
       Number(h.whole.end.n) / Number(h.whole.end.d) -
