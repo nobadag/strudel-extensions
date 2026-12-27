@@ -13,7 +13,7 @@ Load any module directly from jsDelivr in your Strudel pattern:
 ```js
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/preload.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/pickX.mjs')
-await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/timestretch.mjs')
+await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/timeStretch.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/rev.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/waveSlice.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/showMini.mjs')
@@ -78,7 +78,7 @@ Five variants are provided, differing only in which join they use internally —
 
 All five share the same `variants` object shape (including comma-separated keys and numeral-suffix fallback) and can be swapped in for each other freely.
 
-### `timestretch.mjs` — `.timeStretch()`, `.loopAtStretch()`, `.fitStretch()`
+### `timeStretch.mjs` — `.timeStretch()`, `.loopAtStretch()`, `.fitStretch()`
 
 Pitch-preserving time-stretch functions, built entirely from Strudel's existing `speed` and `stretch` controls — no external libraries.
 
@@ -88,7 +88,7 @@ s("brk").loopAtStretch(2)
 s("brk/2").fitStretch()
 ```
 
-See [`timestretch.examples.mjs`](./timestretch.examples.mjs) for runnable comparisons against the built-in `loopAt` / `fit`.
+See [`timeStretch.examples.mjs`](./timeStretch.examples.mjs) for runnable comparisons against the built-in `loopAt` / `fit`.
 
 **Known limitation:** `stretch` uses a phase vocoder internally, which introduces some inevitable high-frequency artifacts, especially on transient-heavy material (drum breaks, percussive hits). A `.lpf()` on the high end usually masks it well.
 
@@ -103,7 +103,7 @@ s("brk/2").revFit()
 s("brk").revLoopAt(2)
 ```
 
-- Like `fit` / `loopAt`, pitch follows speed (it is **not** pitch-preserving — see `timestretch.mjs` for that).
+- Like `fit` / `loopAt`, pitch follows speed (it is **not** pitch-preserving — see `timeStretch.mjs` for that).
 
 ### `waveSlice.mjs` — `._waveSlice(options)`
 
@@ -224,7 +224,7 @@ Strudelのパターン内でjsDelivr経由で直接import:
 ```js
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/preload.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/pickX.mjs')
-await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/timestretch.mjs')
+await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/timeStretch.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/rev.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/waveSlice.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/showMini.mjs')
@@ -287,7 +287,7 @@ const variants = {
 
 5つとも同じ`variants`オブジェクトの形式（カンマ区切りキー・数字サフィックスのフォールバックを含む）を共有しているので、自由に差し替えて使えます。
 
-### `timestretch.mjs` — `.timeStretch()`, `.loopAtStretch()`, `.fitStretch()`
+### `timeStretch.mjs` — `.timeStretch()`, `.loopAtStretch()`, `.fitStretch()`
 
 既存の`speed`と`stretch`コントロールのみで実現する、ピッチを保ったままのタイムストレッチ関数です。外部ライブラリ不使用。
 
@@ -297,7 +297,7 @@ s("brk").loopAtStretch(2)
 s("brk/2").fitStretch()
 ```
 
-標準の`loopAt`/`fit`との聴き比べ用サンプルは[`timestretch.examples.mjs`](./timestretch.examples.mjs)を参照してください。
+標準の`loopAt`/`fit`との聴き比べ用サンプルは[`timeStretch.examples.mjs`](./timeStretch.examples.mjs)を参照してください。
 
 **既知の制限:** `stretch`は内部でフェーズボコーダーを使用しているため、高周波ノイズが不可避的に発生します。特にドラムブレイクのようなトランジェントが多い素材で目立ちます。`.lpf()`で高域をカットすると軽減できます。
 
@@ -312,7 +312,7 @@ s("brk/2").revFit()
 s("brk").revLoopAt(2)
 ```
 
-- `fit`/`loopAt`と同様、ピッチは速度に連動します（ピッチ維持では**ありません**。ピッチ維持は`timestretch.mjs`を参照）。
+- `fit`/`loopAt`と同様、ピッチは速度に連動します（ピッチ維持では**ありません**。ピッチ維持は`timeStretch.mjs`を参照）。
 
 ### `waveSlice.mjs` — `._waveSlice(options)`
 

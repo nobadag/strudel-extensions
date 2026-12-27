@@ -1,4 +1,4 @@
-// Examples — paste these into the Strudel REPL after loading timestretch.mjs
+// Examples — paste these into the Strudel REPL after loading timeStretch.mjs
 // (see README for how to load it)
 
 // 1. timeStretch — change duration without changing pitch

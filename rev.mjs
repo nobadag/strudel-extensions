@@ -5,7 +5,7 @@
 // Strudel plays a sample backwards when `speed` is negative, so these work
 // like the built-in helpers but flip the sign of the computed speed.
 // Like `fit` / `loopAt`, the pitch follows the speed (|speed| != 1 shifts it).
-// For pitch-preserving stretching, see timestretch.mjs.
+// For pitch-preserving stretching, see timeStretch.mjs.
 
 /**
  * Reversed version of `.fit()`.
