@@ -88,8 +88,6 @@ s("brk").loopAtStretch(2)
 s("brk/2").fitStretch()
 ```
 
-See [`timeStretch.examples.mjs`](./timeStretch.examples.mjs) for runnable comparisons against the built-in `loopAt` / `fit`.
-
 **Known limitation:** `stretch` uses a phase vocoder internally, which introduces some inevitable high-frequency artifacts, especially on transient-heavy material (drum breaks, percussive hits). A `.lpf()` on the high end usually masks it well.
 
 **How it works:** `stretch(f)` maps a factor `f` to a frequency multiplier `n`: `n = f + 1` (f ≥ 0), `n = f/4 + 1` (f ≤ 0). To cancel the pitch shift from `speed(k)`, `stretch` needs to apply a multiplier of `1/k`. Solving for `f`: `f = 1/k - 1` (k ≤ 1), `f = 4 * (1/k - 1)` (k ≥ 1). This formula is the core of all three functions.
@@ -296,8 +294,6 @@ s("hello_how_are_you").timeStretch("<.5 1 2>").lpf(4000)
 s("brk").loopAtStretch(2)
 s("brk/2").fitStretch()
 ```
-
-標準の`loopAt`/`fit`との聴き比べ用サンプルは[`timeStretch.examples.mjs`](./timeStretch.examples.mjs)を参照してください。
 
 **既知の制限:** `stretch`は内部でフェーズボコーダーを使用しているため、高周波ノイズが不可避的に発生します。特にドラムブレイクのようなトランジェントが多い素材で目立ちます。`.lpf()`で高域をカットすると軽減できます。
 
