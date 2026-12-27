@@ -17,6 +17,7 @@ await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/timest
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/rev.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/waveSlice.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/showMini.mjs')
+await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/onSlice.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/studioMixer.mjs')
 ```
 
@@ -149,6 +150,22 @@ note("c3 d3 e3").s("saw tri sine")._showMini(1, { key: 's' })   // "saw tri sine
 - The pattern needs discrete events. A continuous signal such as `irand(16)` shows `~`; split it first, e.g. `irand(16).seg(8)`.
 - [strudel.cc](https://strudel.cc) only, for the same reason as `waveSlice`.
 
+### `onSlice.mjs` — `.onSlice(...numbers)`
+
+Turns a slice-order pattern into `true` / `false`: `true` while it plays one of the given slice numbers. Share the order between the break and other parts, and they follow it when you rewrite it.
+
+```js
+const order = "<[0 13 10 3 5 9 6 4] [4 2 2 6 3 12 6 11]>"
+
+$: s("breaks").fitStretch().slice(16, order)
+$: s("bd").struct(order.onSlice(0, 8))                 // kick on slices 0 and 8
+$: s("hh*8").gain(.4).mask(order.onSlice(3, 12))       // hi-hats only during slices 3 and 12
+```
+
+- Feed the result to `struct`, `mask` or `when`.
+- Timing comes from the order pattern, so subdivisions such as `[3 8]` line up. Rests (`-`) stay silent.
+- Arguments are plain numbers (or an array of them), not patterns.
+
 ### `studioMixer.mjs` — `mixer()`
 
 A mixer for the whole piece: an 8-band EQ, volume and balance for every orbit, and volume and EQ on the whole output.
@@ -211,6 +228,7 @@ await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/timest
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/rev.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/waveSlice.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/showMini.mjs')
+await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/onSlice.mjs')
 await import('https://cdn.jsdelivr.net/gh/nobadag/strudel-extensions@main/studioMixer.mjs')
 ```
 
@@ -340,6 +358,22 @@ note("c3 d3 e3").s("saw tri sine")._showMini(1, { key: 's' })   // "saw tri sine
 - ソースコードではなく評価後のイベントを読むので、出力は全部合成した後のパターンになります。
 - イベントに区切られたパターンが必要です。`irand(16)`のような連続値は`~`になるので、`irand(16).seg(8)`のように区切ってください。
 - [strudel.cc](https://strudel.cc)専用です（理由は`waveSlice`と同じ）。
+
+### `onSlice.mjs` — `.onSlice(...番号)`
+
+スライスの順番を表すパターンを `true` / `false` に変換します。指定した番号のスライスが鳴る間だけ `true` です。ブレイクとほかのパートで順番を共有すれば、順番を書き換えても付いてきます。
+
+```js
+const order = "<[0 13 10 3 5 9 6 4] [4 2 2 6 3 12 6 11]>"
+
+$: s("breaks").fitStretch().slice(16, order)
+$: s("bd").struct(order.onSlice(0, 8))                 // 0番と8番でキック
+$: s("hh*8").gain(.4).mask(order.onSlice(3, 12))       // 3番と12番の間だけハイハット
+```
+
+- 結果は `struct`、`mask`、`when` に渡します。
+- タイミングは順番のパターンから来るので、`[3 8]` のような分割も合います。休符 (`-`) は鳴りません。
+- 引数は数値 (またはその配列) です。パターンは渡せません。
 
 ### `studioMixer.mjs` — `mixer()`
 
